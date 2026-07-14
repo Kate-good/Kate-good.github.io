@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>我的英文學習庫</title>
+
+<style>
+body {
+    font-family: sans-serif;
+    background:#f4f7f6;
+    padding:20px;
+    display:flex;
+    justify-content:center;
+    min-height:100vh;
+    box-sizing:border-box;
+}
+
+.box {
+    background:white;
+    padding:20px;
+    border-radius:20px;
+    width:100%;
+    max-width:500px;
+    height:90vh;
+    box-shadow:0 10px 20px rgba(0,0,0,0.1);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+}
+
+.card {
+    text-align:center;
+    padding:25px;
+    background:#fff;
+    border:2px solid #eef;
+    border-radius:15px;
+    position:relative;
+}
+
+#engText {
+    font-size:1.6em;
+    font-weight:bold;
+    color:#333;
+}
+
+#chiText {
+    color:#666;
+    margin:15px 0;
+    font-size:1.1em;
+}
+
+button {
+    padding:12px;
+    cursor:pointer;
+    border-radius:10px;
+    border:none;
+    background:#007bff;
+    color:white;
+    font-weight:bold;
+}
+
+.btn-del {
+    position:absolute;
+    top:10px;
+    right:10px;
+    background:#ff6b6b;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    padding:0;
+}
+
+.nav {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:15px;
+}
+
+.management-area {
+    margin-top:auto;
+}
+
+input {
+    width:100%;
+    padding:12px;
+    margin:6px 0;
+    border:1px solid #ddd;
+    border-radius:8px;
+    box-sizing:border-box;
+}
+
+.file-buttons {
+    display:flex;
+    gap:5px;
+}
+
+.file-buttons button {
+    flex:1;
+}
+
+.repeat-btn {
+    position:fixed;
+    bottom:20px;
+    left:20px;
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    font-size:25px;
+    background:#28a745;
+}
+</style>
+</head>
+
+
+<body>
+
+<div class="box">
+
+<div class="card">
+
+<button class="btn-del" onclick="deleteCurrent()">✕</button>
+
+<div id="engText">準備好開始了嗎？</div>
+
+<div id="chiText">
+請在下方加入句子
+</div>
+
+<button onclick="speak()" style="width:100%;">
+🔊 發音
+</button>
+
+</div>
+
+
+<div class="nav">
+
+<button onclick="prevAndSpeak()">⬅️ 上一句</button>
+
+<span id="progress">0 / 0</span>
+
+<button onclick="next()">下一句 ➡️</button>
+
+</div>
+
+
+<div class="management-area">
+
+<input id="engInput" placeholder="英文句子">
+
+<input id="chiInput" placeholder="中文翻譯">
+
+
+<button onclick="addSentence()" 
+style="width:100%;background:#17a2b8;">
+加入句子
+</button>
+
+
+<div class="file-buttons">
+
+<button onclick="exportData()" 
+style="background:#6c757d;">
+💾 匯出備份
+</button>
+
+
+<button onclick="document.getElementById('fileInput').click()" 
+style="background:#ffc107;color:black;">
+📂 匯入
+</button>
+
+
+<input type="file" id="fileInput" 
+style="display:none"
+onchange="importData(event)">
+
+</div>
+
+</div>
+
+</div>
+
+
+<button class="repeat-btn" onclick="speak()">
+🔊
+</button>
+
+
+
+<script>
+
+let db = JSON.parse(localStorage.getItem('myEnglishDb')) || [];
+
+let currentIndex = 0;
+
+
+function addSentence(){
+
+const eng=document.getElementById('engInput').value.trim();
+
+const chi=document.getElementById('chiInput').value.trim();
+
+
+if(!eng) return alert("請輸入內容");
+
+
+db.push({eng,chi});
+
+saveAndRefresh();
+
+
+document.getElementById('engInput').value="";
+document.getElementById('chiInput').value="";
+
+}
+
+
+
+function deleteCurrent(){
+
+if(db.length===0)return;
+
+db.splice(currentIndex,1);
+
+if(currentIndex>=db.length)
+
+currentIndex=Math.max(0,db.length-1);
+
+saveAndRefresh();
+
+}
+
+
+
+function saveAndRefresh(){
+
+localStorage.setItem(
+'myEnglishDb',
+JSON.stringify(db)
+);
+
+updateView();
+
+}
+
+
+
+function updateView(){
+
+if(db.length===0){
+
+document.getElementById('engText').innerText="句庫為空";
+
+document.getElementById('chiText').innerText="請新增句子";
+
+document.getElementById('progress').innerText="0 / 0";
+
+return;
+
+}
+
+
+document.getElementById('engText').innerText=db[currentIndex].eng;
+
+document.getElementById('chiText').innerText=db[currentIndex].chi;
+
+document.getElementById('progress').innerText=
+
+`${currentIndex+1} / ${db.length}`;
+
+}
+
+
+
+function speak(){
+
+if(db.length===0)return;
+
+
+const text=db[currentIndex].eng;
+
+
+const url=
+`https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${encodeURIComponent(text)}`;
+
+
+const audio=new Audio(url);
+
+audio.playbackRate=1.0;
+
+audio.play();
+
+}
+
+
+
+function prevAndSpeak(){
+
+if(currentIndex>0){
+
+currentIndex--;
+
+updateView();
+
+speak();
+
+}
+
+}
+
+
+
+function next(){
+
+if(currentIndex<db.length-1){
+
+currentIndex++;
+
+updateView();
+
+}
+
+}
+
+
+
+function exportData(){
+
+const blob=new Blob(
+[JSON.stringify(db)],
+{type:'text/plain'}
+);
+
+
+const a=document.createElement('a');
+
+a.href=URL.createObjectURL(blob);
+
+a.download='myEnglishBackup.txt';
+
+a.click();
+
+}
+
+
+
+function importData(e){
+
+const reader=new FileReader();
+
+
+reader.onload=(event)=>{
+
+try{
+
+db=JSON.parse(event.target.result);
+
+saveAndRefresh();
+
+alert("匯入成功！");
+
+}
+
+catch(err){
+
+alert("檔案格式錯誤");
+
+}
+
+};
+
+
+reader.readAsText(e.target.files[0]);
+
+}
+
+
+updateView();
+
+</script>
+
+</body>
+</html>
